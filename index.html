@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rotalead - Cartao de TODOS</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+    html, body { height: 100%; width: 100%; background: #eef2f6; color: #0f172a; overflow: hidden; }
+    .toast { position: fixed; top: 12px; right: 16px; z-index: 9999; background: #0f172a; color: #fff; border: 1px solid #34d399; padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 700; display: none; }
+    .shell { display: flex; height: 100vh; width: 100vw; overflow: hidden; }
+    .rail { width: 76px; background: #050914; color: #94a3b8; display: flex; flex-direction: column; align-items: center; padding: 12px 6px; gap: 6px; flex-shrink: 0; }
+    .rail-btn { width: 64px; padding: 7px 4px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: #94a3b8; font-size: 10px; font-weight: 700; cursor: pointer; }
+    .rail-btn.active { background: rgba(16,185,129,0.18); color: #34d399; border-color: rgba(52,211,153,0.4); }
+    .sidebar { width: 320px; background: #0b1120; color: #f8fafc; display: flex; flex-direction: column; height: 100vh; flex-shrink: 0; }
+    .sb-head { padding: 12px; border-bottom: 1px solid #1e293b; display: flex; flex-direction: column; gap: 8px; }
+    .sb-head h1 { font-size: 18px; color: #fff; }
+    .sb-head h1 span { color: #34d399; }
+    .row { display: flex; gap: 6px; align-items: center; }
+    .in-dark, .sel-dark { width: 100%; background: #050914; color: #f8fafc; border: 1px solid #334155; border-radius: 6px; padding: 6px 8px; font-size: 11px; }
+    .sub-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px 10px 4px; background: #0b1120; }
+    .sub-tab { padding: 6px 8px; border-radius: 6px; border: 1px solid #1e293b; background: #11192c; color: #94a3b8; font-size: 11px; font-weight: 700; cursor: pointer; text-align: center; }
+    .sub-tab.active { background: #059669; color: #fff; border-color: #34d399; }
+    .btn-g { background: #059669; color: #fff; border: none; border-radius: 6px; padding: 7px 12px; font-size: 11px; font-weight: 700; cursor: pointer; flex-shrink: 0; text-decoration: none; display: inline-flex; align-items: center; }
+    .btn-d { background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 6px; padding: 7px 12px; font-size: 11px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+    .btn-r { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; border-radius: 6px; padding: 5px 9px; font-size: 11px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+    .btn-r:hover { background: #fee2e2; }
+    .lead-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .lead-card { background: #11192c; border: 1px solid #1e293b; border-radius: 8px; padding: 8px 10px; cursor: pointer; position: relative; }
+    .lead-card.active { border-color: #34d399; background: #17223b; }
+    .lead-card-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .lead-card strong { display: block; font-size: 13px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lead-card small { display: block; font-size: 10px; color: #34d399; margin-top: 2px; }
+    .lead-card p { font-size: 11px; color: #94a3b8; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .btn-del-lead { background: none; border: none; color: #64748b; font-size: 12px; font-weight: 700; cursor: pointer; padding: 0 4px; }
+    .btn-del-lead:hover { color: #f87171; }
+    .sb-foot { padding: 10px 12px; border-top: 1px solid #1e293b; background: #050914; }
+    .sb-foot label { display: block; font-size: 10px; color: #94a3b8; margin-bottom: 4px; }
+    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; min-width: 0; overflow: hidden; }
+    .topbar { height: 42px; background: #fff; border-bottom: 1px solid #cbd5e1; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; gap: 10px; flex-shrink: 0; }
+    .topbar-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .view { display: none; flex: 1; min-height: 0; height: calc(100vh - 42px); overflow: hidden; }
+    .view.active { display: flex; }
+    .inbox-wrap { flex: 1; display: flex; flex-direction: column; height: 100%; min-width: 0; }
+    .bar-lead { background: #fff; border-bottom: 1px solid #cbd5e1; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+    .in-light, .sel-light { padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; background: #f8fafc; color: #0f172a; }
+    .stream { flex: 1; overflow-y: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+    .msg { max-width: 72%; padding: 9px 12px; border-radius: 10px; font-size: 13px; line-height: 1.4; white-space: pre-wrap; word-break: break-word; }
+    .msg.lead { align-self: flex-start; background: #fff; border: 1px solid #cbd5e1; }
+    .msg.agent { align-self: flex-end; background: #059669; color: #fff; }
+    .msg.sys { align-self: center; background: #e2e8f0; color: #334155; font-size: 11px; font-weight: 700; padding: 5px 10px; }
+    .comp { background: #fff; border-top: 1px solid #cbd5e1; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+    .page-box { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; width: 100%; }
+    .panel { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .stats-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .stat-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; }
+    .stat-card small { display: block; font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; }
+    .stat-card strong { display: block; font-size: 22px; margin-top: 4px; color: #0f172a; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #e2e8f0; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #dcfce7; color: #166534; white-space: nowrap; flex-shrink: 0; }
+    .badge.agente { background: #fef3c7; color: #92400e; }
+    .sector-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .sector-tag { display: inline-flex; align-items: center; gap: 6px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 700; }
+    .sector-tag button { background: none; border: none; color: #b91c1c; font-weight: 800; cursor: pointer; font-size: 12px; }
+    .adm-banner { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; }
+    .adm-banner.warn { background: #fef3c7; border-color: #fde68a; color: #92400e; }
+    @media (max-width: 900px) { .grid-2, .stats-3 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toast"></div>
+
+  <div class="shell">
+    <nav class="rail">
+      <button type="button" class="rail-btn active" data-v="atendimentos">Atendimentos</button>
+      <button type="button" class="rail-btn" data-v="crm">CRM</button>
+      <button type="button" class="rail-btn" data-v="relatorios">Relatorios</button>
+      <button type="button" class="rail-btn" data-v="apps">Apps</button>
+      <button type="button" class="rail-btn" data-v="ajustes">Ajustes</button>
+    </nav>
+
+    <aside class="sidebar">
+      <div class="sb-head">
+        <h1>Rota<span>lead</span></h1>
+        <div class="row">
+          <button type="button" class="btn-g" id="btnNovo">+ Novo Lead</button>
+          <button type="button" class="btn-d" id="btnReset">Demo</button>
+        </div>
+        <input type="text" class="in-dark" id="busca" placeholder="Buscar conversa..." />
+        <select class="sel-dark" id="filtroSetor">
+          <option value="todos">Todos os setores</option>
+        </select>
+      </div>
+
+      <div class="sub-tabs">
+        <button type="button" class="sub-tab active" id="tabNovas">Conversas Novas (<span id="qtdNovas">0</span>)</button>
+        <button type="button" class="sub-tab" id="tabEmAtend">Em Atendimento (<span id="qtdEmAtend">0</span>)</button>
+      </div>
+
+      <div class="lead-list" id="fila"></div>
+
+      <div class="sb-foot">
+        <label for="apiKey">Chave API Gemini (opcional)</label>
+        <input type="password" class="in-dark" id="apiKey" placeholder="AIzaSy..." />
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="topbar-title"><strong id="lblModulo">Atendimentos</strong> - <span id="lblLead">Conversas</span></div>
+        <span class="badge" id="lblOperador">Gestor ADM (ADM)</span>
+      </div>
+
+      <!-- ATENDIMENTOS -->
+      <div class="view active" id="view-atendimentos">
+        <div class="inbox-wrap">
+          <div class="bar-lead">
+            <div class="row" style="flex-wrap:wrap;">
+              <input type="text" class="in-light" id="edNome" placeholder="Nome" />
+              <input type="text" class="in-light" id="edFone" placeholder="WhatsApp do cliente" />
+              <a class="btn-g" id="btnAbrirWhats" href="#" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>
+              <select class="sel-light" id="edSetor"></select>
+              <select class="sel-light" id="edResp"></select>
+              <select class="sel-light" id="edStatus">
+                <option value="novo">Conversa Nova</option>
+                <option value="atendimento">Em Atendimento</option>
+                <option value="concluido">Concluido</option>
+              </select>
+            </div>
+            <div class="row" style="flex-wrap:wrap;">
+              <span style="font-size:11px;font-weight:700;">Redirecionar para setor:</span>
+              <select class="sel-light" id="redirSetor"></select>
+              <button type="button" class="btn-d" id="btnRedirSetor">Redirecionar p/ Setor (Aleatorio)</button>
+            </div>
+          </div>
+
+          <div class="stream" id="stream"></div>
+
+          <div class="comp">
+            <div class="row" style="flex-wrap:wrap;">
+              <button type="button" class="btn-d" id="btnDuvida">Simular mensagem do cliente</button>
+              <button type="button" class="btn-g" id="btnIA">Sugerir Resposta (IA)</button>
+            </div>
+            <form class="row" id="formMsg">
+              <input type="text" class="in-light" id="txtMsg" style="flex:1;min-width:160px;" placeholder="Escreva sua resposta aqui..." />
+              <button type="submit" class="btn-g">Responder</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- CRM -->
+      <div class="view" id="view-crm">
+        <div class="page-box">
+          <div class="panel">
+            <strong>CRM - Contatos e Conversas</strong>
+            <table>
+              <thead>
+                <tr><th>Nome</th><th>WhatsApp</th><th>Setor</th><th>Responsavel</th><th>Status</th><th>Acoes</th></tr>
+              </thead>
+              <tbody id="crmBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- RELATORIOS -->
+      <div class="view" id="view-relatorios">
+        <div class="page-box">
+          <div class="stats-3">
+            <div class="stat-card"><small>Conversas Novas</small><strong id="relNovas">0</strong></div>
+            <div class="stat-card"><small>Em Atendimento</small><strong id="relAtend">0</strong></div>
+            <div class="stat-card"><small>Concluidas</small><strong id="relConc">0</strong></div>
+          </div>
+          <div class="panel">
+            <strong>Resumo por Setor</strong>
+            <table>
+              <thead>
+                <tr><th>Setor</th><th>Total</th><th>Novas</th><th>Em Atendimento</th></tr>
+              </thead>
+              <tbody id="relSetorBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- APPS -->
+      <div class="view" id="view-apps">
+        <div class="page-box">
+          <div class="grid-2">
+            <div class="panel">
+              <strong>Sincronizar Mensagens</strong>
+              <p style="font-size:12px;color:#475569;">Busca imediatamente novas mensagens recebidas na planilha via Apps Script.</p>
+              <div><button type="button" class="btn-g" id="appSyncNow">Sincronizar Agora</button></div>
+            </div>
+            <div class="panel">
+              <strong>Exportar CSV</strong>
+              <p style="font-size:12px;color:#475569;">Baixe a lista de conversas visiveis no formato de planilha.</p>
+              <div><button type="button" class="btn-d" id="appExportCsv">Exportar CSV</button></div>
+            </div>
+            <div class="panel">
+              <strong>Simular Nova Conversa</strong>
+              <p style="font-size:12px;color:#475569;">Cria rapidamente uma nova conversa na aba Conversas Novas.</p>
+              <div><button type="button" class="btn-g" id="appCriarNova">+ Nova Conversa</button></div>
+            </div>
+            <div class="panel">
+              <strong>Setores e Funcionarios</strong>
+              <p style="font-size:12px;color:#475569;">Configure setores, equipes e sessoes de ADM ou Atendente.</p>
+              <div><button type="button" class="btn-d" id="appAbrirAjustes">Abrir Ajustes</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AJUSTES -->
+      <div class="view" id="view-ajustes">
+        <div class="page-box">
+          <div class="adm-banner" id="bannerAdmStatus">
+            Dominio Total Ativo (ADM): voce pode cadastrar/remover setores e funcionarios, alterar perfis, excluir conversas e auditar todas as mensagens.
+          </div>
+
+          <div class="panel">
+            <strong>Webhook de Entrada (Google Apps Script)</strong>
+            <p style="font-size:12px;color:#475569;">Recebe mensagens e direciona automaticamente para o setor na fila de Conversas Novas.</p>
+            <div class="row">
+              <input type="text" class="in-light" id="cfgWebhookUrl" style="flex:1;" placeholder="https://script.google.com/macros/s/.../exec" />
+              <button type="button" class="btn-g" id="btnSalvarWebhook">Salvar URL</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <strong>API de Envio WhatsApp (Opcional)</strong>
+            <p style="font-size:12px;color:#475569;">Se preenchida, envia a resposta do painel direto para a API do WhatsApp. Se ficar vazia, usa o atalho do WhatsApp quando necessario.</p>
+            <div class="row" style="flex-wrap:wrap;">
+              <input type="text" class="in-light" id="cfgWhatsApiUrl" style="flex:2;min-width:220px;" placeholder="https://sua-api-whatsapp/enviar-mensagem" />
+              <input type="password" class="in-light" id="cfgWhatsApiToken" style="flex:1;min-width:160px;" placeholder="Token / API Key" />
+              <button type="button" class="btn-g" id="btnSalvarWhatsApi">Salvar API</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <strong>Setores (ADM pode adicionar e remover setores)</strong>
+            <div class="row">
+              <input type="text" class="in-light" id="novoSetor" placeholder="Ex: Vendas Internas, Cobranca, Cancelamento" />
+              <button type="button" class="btn-g" id="btnAddSetor">+ Setor</button>
+            </div>
+            <div class="sector-tags" id="listaSetores"></div>
+          </div>
+
+          <div class="panel">
+            <strong>Funcionarios e Sessao (ADM gerencia todos os membros, perfis e exclusoes)</strong>
+            <div class="row" style="flex-wrap:wrap;">
+              <input type="text" class="in-light" id="novoFuncNome" placeholder="Nome do funcionario" />
+              <select class="sel-light" id="novoFuncSetor"></select>
+              <select class="sel-light" id="novoFuncPerfil">
+                <option value="agente">Atendente</option>
+                <option value="adm">ADM</option>
+              </select>
+              <button type="button" class="btn-g" id="btnAddFunc">+ Funcionario</button>
+            </div>
+            <table>
+              <thead>
+                <tr><th>Nome</th><th>Setor</th><th>Perfil</th><th>Sessao</th><th>Controle ADM</th></tr>
+              </thead>
+              <tbody id="funcBody"></tbody>
+            </table>
+          </div>
+
+          <div class="panel">
+            <strong>Backup e Seguranca dos Dados (Salvo automaticamente no navegador)</strong>
+            <p style="font-size:12px;color:#475569;">Seus setores, funcionarios e conversas ficam salvos automaticamente. Voce tambem pode baixar ou restaurar um arquivo de backup a qualquer momento.</p>
+            <div class="row" style="flex-wrap:wrap;">
+              <button type="button" class="btn-g" id="btnExportBackup">Exportar Backup (.json)</button>
+              <button type="button" class="btn-d" id="btnImportBackup">Importar Backup (.json)</button>
+              <input type="file" id="inputBackupFile" accept=".json" style="display:none;" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var KEY_CFG = "rotalead_cfg_cdt";
+      var KEY_LEADS = "rotalead_leads_cdt";
+      var KEY_API = "rotalead_api_cdt";
+      var DEFAULT_WEBHOOK = "https://script.google.com/macros/s/AKfycbzTiRcB3nG-x8BR0t7XPwY0AoHqIZEtLPu4qDAGxiBJ92jbcce74_-EIAoeiinhM98k/exec";
+
+      function toast(msg) {
+        var el = document.getElementById("toast");
+        if (!el) return;
+        el.textContent = msg;
+        el.style.display = "block";
+        clearTimeout(el._t);
+        el._t = setTimeout(function () { el.style.display = "none"; }, 2600);
+      }
+
+      var cfgPadrao = {
+        usuario: "Gestor ADM",
+        perfil: "adm",
+        webhookUrl: DEFAULT_WEBHOOK,
+        whatsApiUrl: "",
+        whatsApiToken: "",
+        setores: ["Vendas Internas", "Cobranca", "Cancelamento"],
+        funcionarios: [
+          { nome: "Gestor ADM", setor: "Vendas Internas", perfil: "adm" },
+          { nome: "Ana Paula", setor: "Vendas Internas", perfil: "agente" },
+          { nome: "Carlos Mendes", setor: "Vendas Internas", perfil: "agente" },
+          { nome: "Rafael Costa", setor: "Cobranca", perfil: "agente" },
+          { nome: "Bruna Silva", setor: "Cancelamento", perfil: "agente" }
+        ]
+      };
+
+      var cfg = JSON.parse(JSON.stringify(cfgPadrao));
+
+      function baseInicial() {
+        return [
+          {
+            id: "1",
+            nome: "Camila Rocha",
+            fone: "11984123310",
+            setor: "Vendas Internas",
+            responsavel: "Ana Paula",
+            status: "novo",
+            cortes: {},
+            msgs: [{ quem: "lead", texto: "Oi! Gostaria de saber como funciona o Cartao de TODOS.", hora: "12:00" }]
+          },
+          {
+            id: "2",
+            nome: "Marcos Almeida",
+            fone: "11972018840",
+            setor: "Cobranca",
+            responsavel: "Rafael Costa",
+            status: "atendimento",
+            cortes: {},
+            msgs: [{ quem: "lead", texto: "Boa tarde! Tenho duvida sobre cobranca.", hora: "12:05" }]
+          }
+        ];
+      }
+
+      var leads = baseInicial();
+      var atualId = "1";
+      var abaConversa = "novas";
+      var travado = false;
+      var sincronizando = false;
+
+      function salvarEstado() {
+        try {
+          localStorage.setItem(KEY_CFG, JSON.stringify(cfg));
+          localStorage.setItem(KEY_LEADS, JSON.stringify(leads));
+        } catch (e) {}
+      }
+
+      function carregarEstado() {
+        try {
+          var rawCfg = localStorage.getItem(KEY_CFG);
+          if (rawCfg) {
+            var pCfg = JSON.parse(rawCfg);
+            if (pCfg && typeof pCfg === "object") {
+              if (typeof pCfg.usuario === "string" && pCfg.usuario) cfg.usuario = pCfg.usuario;
+              if (pCfg.perfil === "adm" || pCfg.perfil === "agente") cfg.perfil = pCfg.perfil;
+              if (typeof pCfg.webhookUrl === "string") cfg.webhookUrl = pCfg.webhookUrl || DEFAULT_WEBHOOK;
+              if (typeof pCfg.whatsApiUrl === "string") cfg.whatsApiUrl = pCfg.whatsApiUrl;
+              if (typeof pCfg.whatsApiToken === "string") cfg.whatsApiToken = pCfg.whatsApiToken;
+              if (Array.isArray(pCfg.setores) && pCfg.setores.length > 0) cfg.setores = pCfg.setores;
+              if (Array.isArray(pCfg.funcionarios) && pCfg.funcionarios.length > 0) cfg.funcionarios = pCfg.funcionarios;
+            }
+          }
+          var rawLeads = localStorage.getItem(KEY_LEADS);
+          if (rawLeads) {
+            var pLeads = JSON.parse(rawLeads);
+            if (Array.isArray(pLeads) && pLeads.length > 0) {
+              leads = pLeads;
+            }
+          }
+        } catch (e) {
+          cfg = JSON.parse(JSON.stringify(cfgPadrao));
+          leads = baseInicial();
+        }
+      }
+
+      function ehAdm() {
+        return cfg.perfil === "adm";
+      }
+
+      function hora() {
+        return new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      }
+
+      function montarLinkWhats(foneRaw, texto) {
+        var digitos = (foneRaw || "").replace(/\D/g, "");
+        if (!digitos) return "https://web.whatsapp.com/";
+        var num = digitos.startsWith("55") ? digitos : "55" + digitos;
+        var q = texto ? "?text=" + encodeURIComponent(texto) : "";
+        return "https://wa.me/" + num + q;
+      }
+
+      function leadsVisiveis() {
+        if (ehAdm()) return leads.slice();
+        var eu = (cfg.usuario || "").toLowerCase();
+        return leads.filter(function (l) {
+          var resp = (l.responsavel || "").toLowerCase() === eu;
+          var cortado = l.cortes && typeof l.cortes[eu] === "number";
+          return resp || cortado;
+        });
+      }
+
+      function msgsVisiveis(lead) {
+        if (!lead) return [];
+        if (ehAdm()) return lead.msgs || [];
+        var eu = (cfg.usuario || "").toLowerCase();
+        var corte = lead.cortes && typeof lead.cortes[eu] === "number" ? lead.cortes[eu] : null;
+        if (corte === null) return lead.msgs || [];
+        return (lead.msgs || []).slice(0, corte);
+      }
+
+      function leadAtual() {
+        var vis = leadsVisiveis();
+        for (var i = 0; i < vis.length; i++) {
+          if (vis[i].id === atualId) return vis[i];
+        }
+        return vis[0] || leads[0];
+      }
+
+      function preencherSelect(el, lista, valor) {
+        if (!el) return;
+        var out = "";
+        for (var i = 0; i < lista.length; i++) {
+          var item = lista[i];
+          out += '<option value="' + item + '"' + (item === valor ? " selected" : "") + ">" + item + "</option>";
+        }
+        el.innerHTML = out;
+      }
+
+      function sortearPessoaDoSetor(setorAlvo, atualResp) {
+        var candidatas = cfg.funcionarios.filter(function (f) {
+          return (f.setor || "").toLowerCase() === (setorAlvo || "").toLowerCase();
+        });
+        if (candidatas.length === 0) candidatas = cfg.funcionarios.slice();
+        var diferentes = candidatas.filter(function (f) {
+          return (f.nome || "").toLowerCase() !== (atualResp || "").toLowerCase();
+        });
+        var pool = diferentes.length > 0 ? diferentes : candidatas;
+        var idx = Math.floor(Math.random() * pool.length);
+        return pool[idx] ? pool[idx].nome : cfg.usuario;
+      }
+
+      function excluirLeadPorId(idDel) {
+        if (!ehAdm()) {
+          toast("Apenas ADM pode excluir conversas.");
+          return;
+        }
+        leads = leads.filter(function (l) { return l.id !== idDel; });
+        if (leads.length === 0) leads = baseInicial();
+        if (atualId === idDel) atualId = leads[0].id;
+        salvarEstado();
+        render();
+        toast("Conversa removida.");
+      }
+
+      function sincronizarNuvem(avisarQuandoVazio) {
+        var url = (cfg.webhookUrl || DEFAULT_WEBHOOK).trim();
+        if (!url || sincronizando) return;
+        sincronizando = true;
+
+        fetch(url, { method: "GET" })
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            sincronizando = false;
+            if (!data || !data.ok || !Array.isArray(data.leads)) return;
+
+            var porId = {};
+            for (var i = 0; i < leads.length; i++) {
+              porId[String(leads[i].id)] = leads[i];
+            }
+
+            var novidades = 0;
+            for (var j = 0; j < data.leads.length; j++) {
+              var item = data.leads[j];
+              var lid = String(item.id || "").trim();
+              if (!lid) continue;
+
+              var textoMsg = (item.mensagem || "").trim();
+              var setorLead = (item.setor || cfg.setores[0] || "Vendas Internas").trim();
+              if (cfg.setores.indexOf(setorLead) === -1) {
+                cfg.setores.push(setorLead);
+              }
+
+              if (porId[lid]) {
+                var existente = porId[lid];
+                var jaTemTexto = (existente.msgs || []).some(function (m) {
+                  return m.quem === "lead" && m.texto === textoMsg;
+                });
+                if (textoMsg && !jaTemTexto) {
+                  existente.msgs.push({ quem: "lead", texto: textoMsg, hora: hora() });
+                  novidades++;
+                }
+              } else {
+                var respSorteado = sortearPessoaDoSetor(setorLead, "");
+                var novoObj = {
+                  id: lid,
+                  nome: (item.nome || "Lead").trim(),
+                  fone: (item.fone || "").trim(),
+                  setor: setorLead,
+                  responsavel: respSorteado,
+                  status: "novo",
+                  cortes: {},
+                  msgs: [{
+                    quem: "lead",
+                    texto: textoMsg || "Nova mensagem recebida.",
+                    hora: hora()
+                  }]
+                };
+                leads.unshift(novoObj);
+                porId[lid] = novoObj;
+                novidades++;
+              }
+            }
+
+            if (novidades > 0) {
+              abaConversa = "novas";
+              salvarEstado();
+              render();
+              toast(novidades + (novidades === 1 ? " nova mensagem recebida!" : " novas mensagens recebidas!"));
+            } else if (avisarQuandoVazio) {
+              toast("Nenhuma mensagem nova na planilha.");
+            }
+          })
+          .catch(function () {
+            sincronizando = false;
+            if (avisarQuandoVazio) toast("Nao foi possivel consultar a planilha agora.");
+          });
+      }
+
+      function dispararParaApiWhats(fone, texto) {
+        var apiUrl = (cfg.whatsApiUrl || "").trim();
+        if (!apiUrl) return;
+        var headers = { "Content-Type": "application/json" };
+        if ((cfg.whatsApiToken || "").trim()) {
+          headers["Authorization"] = "Bearer " + cfg.whatsApiToken.trim();
+        }
+        fetch(apiUrl, {
+          method: "POST",
+          headers: headers,
+          body: JSON.stringify({ fone: fone, mensagem: texto })
+        }).catch(function () {
+          toast("Falha ao enviar para API do WhatsApp.");
+        });
+      }
+
+      function render() {
+        var vis = leadsVisiveis();
+        var cur = leadAtual();
+        if (cur) atualId = cur.id;
+
+        var opBadge = document.getElementById("lblOperador");
+        opBadge.textContent = cfg.usuario + " (" + (ehAdm() ? "ADM - Dominio Total" : "Atendente") + ")";
+        opBadge.classList.toggle("agente", !ehAdm());
+
+        var fSet = document.getElementById("filtroSetor");
+        var fVal = fSet.value;
+        var fHtml = '<option value="todos">Todos os setores</option>';
+        for (var s = 0; s < cfg.setores.length; s++) {
+          fHtml += '<option value="' + cfg.setores[s] + '">' + cfg.setores[s] + "</option>";
+        }
+        fSet.innerHTML = fHtml;
+        fSet.value = cfg.setores.indexOf(fVal) !== -1 ? fVal : "todos";
+
+        var busca = (document.getElementById("busca").value || "").toLowerCase();
+        var setSel = fSet.value;
+
+        var baseFiltrada = vis.filter(function (l) {
+          var okS = setSel === "todos" || l.setor === setSel;
+          var okB = !busca || (l.nome || "").toLowerCase().indexOf(busca) !== -1 || (l.fone || "").toLowerCase().indexOf(busca) !== -1;
+          return okS && okB;
+        });
+
+        var novasLista = baseFiltrada.filter(function (l) { return l.status === "novo"; });
+        var atendLista = baseFiltrada.filter(function (l) { return l.status !== "novo"; });
+
+        document.getElementById("qtdNovas").textContent = novasLista.length;
+        document.getElementById("qtdEmAtend").textContent = atendLista.length;
+        document.getElementById("tabNovas").classList.toggle("active", abaConversa === "novas");
+        document.getElementById("tabEmAtend").classList.toggle("active", abaConversa === "ematendimento");
+
+        var listaAba = abaConversa === "novas" ? novasLista : atendLista;
+
+        var fila = document.getElementById("fila");
+        fila.innerHTML = "";
+        for (var i = 0; i < listaAba.length; i++) {
+          var l = listaAba[i];
+          var mv = msgsVisiveis(l);
+          var ult = mv.length ? mv[mv.length - 1].texto : "";
+          var div = document.createElement("div");
+          div.className = "lead-card" + (cur && l.id === cur.id ? " active" : "");
+          div.setAttribute("data-id", l.id);
+          div.onclick = function () {
+            atualId = this.getAttribute("data-id");
+            render();
+          };
+          var btnXHtml = ehAdm() ? '<button type="button" class="btn-del-lead" data-dellead="' + l.id + '" title="Excluir conversa">x</button>' : "";
+          div.innerHTML =
+            '<div class="lead-card-top"><strong>' + l.nome + "</strong>" + btnXHtml + "</div>" +
+            "<small>" + l.setor + " - Resp: " + l.responsavel + "</small>" +
+            "<p>" + ult + "</p>";
+          fila.appendChild(div);
+        }
+
+        var delLeadBtns = fila.querySelectorAll("[data-dellead]");
+        for (var dl = 0; dl < delLeadBtns.length; dl++) {
+          delLeadBtns[dl].onclick = function (e) {
+            e.stopPropagation();
+            excluirLeadPorId(this.getAttribute("data-dellead"));
+          };
+        }
+
+        if (cur) {
+          document.getElementById("lblLead").textContent = cur.nome + " (" + cur.setor + ")";
+          travado = true;
+          document.getElementById("edNome").value = cur.nome || "";
+          document.getElementById("edFone").value = cur.fone || "";
+          document.getElementById("btnAbrirWhats").href = montarLinkWhats(cur.fone, "");
+          preencherSelect(document.getElementById("edSetor"), cfg.setores, cur.setor);
+
+          var nomesFunc = cfg.funcionarios.map(function (f) { return f.nome; });
+          if (nomesFunc.indexOf(cur.responsavel) === -1) nomesFunc.unshift(cur.responsavel);
+          preencherSelect(document.getElementById("edResp"), nomesFunc, cur.responsavel);
+          preencherSelect(document.getElementById("redirSetor"), cfg.setores, cur.setor);
+          document.getElementById("edStatus").value = cur.status || "novo";
+
+          document.getElementById("edResp").disabled = !ehAdm();
+          travado = false;
+
+          var stream = document.getElementById("stream");
+          stream.innerHTML = "";
+          var exibidas = msgsVisiveis(cur);
+          for (var m = 0; m < exibidas.length; m++) {
+            var msg = exibidas[m];
+            var b = document.createElement("div");
+            b.className = "msg " + msg.quem;
+            b.textContent = (msg.quem === "agent" ? (msg.autor || "Atendente") + ": " : msg.quem === "lead" ? cur.nome + ": " : "") + msg.texto;
+            stream.appendChild(b);
+          }
+
+          var eu = (cfg.usuario || "").toLowerCase();
+          if (!ehAdm() && cur.cortes && typeof cur.cortes[eu] === "number") {
+            var av = document.createElement("div");
+            av.className = "msg sys";
+            av.textContent = "Conversa redirecionada: novas mensagens ocultas para quem saiu (somente ADM continua vendo).";
+            stream.appendChild(av);
+          }
+          stream.scrollTop = stream.scrollHeight;
+        }
+
+        var crmBody = document.getElementById("crmBody");
+        crmBody.innerHTML = "";
+        for (var c = 0; c < vis.length; c++) {
+          var item = vis[c];
+          var tr = document.createElement("tr");
+          var acaoDelCrm = ehAdm() ? ' <button type="button" class="btn-r" data-crmdel="' + item.id + '">Excluir</button>' : "";
+          tr.innerHTML =
+            "<td>" + item.nome + "</td>" +
+            "<td>" + (item.fone || "-") + "</td>" +
+            "<td>" + item.setor + "</td>" +
+            "<td>" + item.responsavel + "</td>" +
+            "<td>" + (item.status === "novo" ? "Conversa Nova" : item.status === "concluido" ? "Concluido" : "Em Atendimento") + "</td>" +
+            '<td><button type="button" class="btn-d" data-open="' + item.id + '">Abrir</button>' + acaoDelCrm + "</td>";
+          crmBody.appendChild(tr);
+        }
+        var openBtns = crmBody.querySelectorAll("[data-open]");
+        for (var ob = 0; ob < openBtns.length; ob++) {
+          openBtns[ob].onclick = function () {
+            atualId = this.getAttribute("data-open");
+            trocarView("atendimentos");
+            render();
+          };
+        }
+        var crmDelBtns = crmBody.querySelectorAll("[data-crmdel]");
+        for (var cd = 0; cd < crmDelBtns.length; cd++) {
+          crmDelBtns[cd].onclick = function () {
+            excluirLeadPorId(this.getAttribute("data-crmdel"));
+          };
+        }
+
+        var cNovas = 0, cAtend = 0, cConc = 0;
+        var porSetor = {};
+        for (var r = 0; r < vis.length; r++) {
+          var lv = vis[r];
+          if (lv.status === "novo") cNovas++;
+          else if (lv.status === "concluido") cConc++;
+          else cAtend++;
+
+          var sn = lv.setor || "Sem setor";
+          if (!porSetor[sn]) porSetor[sn] = { total: 0, novas: 0, atend: 0 };
+          porSetor[sn].total++;
+          if (lv.status === "novo") porSetor[sn].novas++;
+          else porSetor[sn].atend++;
+        }
+        document.getElementById("relNovas").textContent = cNovas;
+        document.getElementById("relAtend").textContent = cAtend;
+        document.getElementById("relConc").textContent = cConc;
+
+        var relSetorBody = document.getElementById("relSetorBody");
+        relSetorBody.innerHTML = "";
+        Object.keys(porSetor).forEach(function (k) {
+          var row = porSetor[k];
+          var trs = document.createElement("tr");
+          trs.innerHTML = "<td>" + k + "</td><td>" + row.total + "</td><td>" + row.novas + "</td><td>" + row.atend + "</td>";
+          relSetorBody.appendChild(trs);
+        });
+
+        var banner = document.getElementById("bannerAdmStatus");
+        if (ehAdm()) {
+          banner.className = "adm-banner";
+          banner.textContent = "Dominio Total Ativo (ADM): voce pode cadastrar/remover setores e funcionarios, alterar perfis, excluir conversas e auditar todas as mensagens.";
+        } else {
+          banner.className = "adm-banner warn";
+          banner.textContent = "Sessao de Atendente (" + cfg.usuario + "): alteracoes estruturais e exclusao de funcionarios/setores sao restritas a perfis ADM. Clique em 'Entrar' em um usuario ADM abaixo para administrar.";
+        }
+
+        document.getElementById("cfgWebhookUrl").value = cfg.webhookUrl || DEFAULT_WEBHOOK;
+        document.getElementById("cfgWhatsApiUrl").value = cfg.whatsApiUrl || "";
+        document.getElementById("cfgWhatsApiToken").value = cfg.whatsApiToken || "";
+
+        var admOnlyInputs = [
+          "cfgWebhookUrl", "btnSalvarWebhook",
+          "cfgWhatsApiUrl", "cfgWhatsApiToken", "btnSalvarWhatsApi",
+          "novoSetor", "btnAddSetor",
+          "novoFuncNome", "novoFuncSetor", "novoFuncPerfil", "btnAddFunc"
+        ];
+        admOnlyInputs.forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.disabled = !ehAdm();
+        });
+
+        var listaSetEl = document.getElementById("listaSetores");
+        listaSetEl.innerHTML = "";
+        for (var st = 0; st < cfg.setores.length; st++) {
+          var sNome = cfg.setores[st];
+          var tag = document.createElement("span");
+          tag.className = "sector-tag";
+          var btnRmSetor = (ehAdm() && cfg.setores.length > 1)
+            ? ' <button type="button" data-rmsetor="' + st + '" title="Remover setor">x</button>'
+            : "";
+          tag.innerHTML = sNome + btnRmSetor;
+          listaSetEl.appendChild(tag);
+        }
+
+        var rmSetBtns = listaSetEl.querySelectorAll("[data-rmsetor]");
+        for (var rs = 0; rs < rmSetBtns.length; rs++) {
+          rmSetBtns[rs].onclick = function () {
+            if (!ehAdm()) return;
+            var sIdx = parseInt(this.getAttribute("data-rmsetor"), 10);
+            var removido = cfg.setores[sIdx];
+            cfg.setores.splice(sIdx, 1);
+            salvarEstado();
+            render();
+            toast("Setor removido: " + removido);
+          };
+        }
+
+        preencherSelect(document.getElementById("novoFuncSetor"), cfg.setores, cfg.setores[0] || "");
+
+        var fBody = document.getElementById("funcBody");
+        fBody.innerHTML = "";
+        for (var fn = 0; fn < cfg.funcionarios.length; fn++) {
+          var func = cfg.funcionarios[fn];
+          var ehAtualSessao = (func.nome || "").toLowerCase() === (cfg.usuario || "").toLowerCase();
+          var ftr = document.createElement("tr");
+
+          var celSetor = ehAdm()
+            ? '<select class="sel-light" data-fsetor="' + fn + '">' +
+                cfg.setores.map(function (so) {
+                  return '<option value="' + so + '"' + (so === func.setor ? " selected" : "") + ">" + so + "</option>";
+                }).join("") +
+              "</select>"
+            : func.setor;
+
+          var celPerfil = ehAdm()
+            ? '<select class="sel-light" data-fperfil="' + fn + '">' +
+                '<option value="agente"' + (func.perfil === "agente" ? " selected" : "") + ">Atendente</option>" +
+                '<option value="adm"' + (func.perfil === "adm" ? " selected" : "") + ">ADM</option>" +
+              "</select>"
+            : func.perfil.toUpperCase();
+
+          var celSessao = ehAtualSessao
+            ? '<span class="badge">Ativo</span>'
+            : '<button type="button" class="btn-g" data-sessao="' + fn + '">Entrar</button>';
+
+          var celControle = ehAdm()
+            ? '<button type="button" class="btn-r" data-rmfunc="' + fn + '">Remover</button>'
+            : "-";
+
+          ftr.innerHTML =
+            "<td><strong>" + func.nome + "</strong></td>" +
+            "<td>" + celSetor + "</td>" +
+            "<td>" + celPerfil + "</td>" +
+            "<td>" + celSessao + "</td>" +
+            "<td>" + celControle + "</td>";
+          fBody.appendChild(ftr);
+        }
+
+        var sessBtns = fBody.querySelectorAll("[data-sessao]");
+        for (var sb = 0; sb < sessBtns.length; sb++) {
+          sessBtns[sb].onclick = function () {
+            var idx = parseInt(this.getAttribute("data-sessao"), 10);
+            if (cfg.funcionarios[idx]) {
+              cfg.usuario = cfg.funcionarios[idx].nome;
+              cfg.perfil = cfg.funcionarios[idx].perfil;
+              salvarEstado();
+              render();
+              toast("Logado como " + cfg.usuario);
+            }
+          };
+        }
+
+        var fSetSels = fBody.querySelectorAll("[data-fsetor]");
+        for (var fs = 0; fs < fSetSels.length; fs++) {
+          fSetSels[fs].onchange = function () {
+            if (!ehAdm()) return;
+            var idx = parseInt(this.getAttribute("data-fsetor"), 10);
+            if (cfg.funcionarios[idx]) {
+              cfg.funcionarios[idx].setor = this.value;
+              salvarEstado();
+              render();
+              toast("Setor atualizado.");
+            }
+          };
+        }
+
+        var fPerfSels = fBody.querySelectorAll("[data-fperfil]");
+        for (var fp = 0; fp < fPerfSels.length; fp++) {
+          fPerfSels[fp].onchange = function () {
+            if (!ehAdm()) return;
+            var idx = parseInt(this.getAttribute("data-fperfil"), 10);
+            var target = cfg.funcionarios[idx];
+            if (!target) return;
+            if (target.perfil === "adm" && this.value !== "adm") {
+              var qtdAdms = cfg.funcionarios.filter(function (x) { return x.perfil === "adm"; }).length;
+              if (qtdAdms <= 1) {
+                toast("Deve haver pelo menos 1 ADM no sistema.");
+                render();
+                return;
+              }
+            }
+            target.perfil = this.value;
+            if ((target.nome || "").toLowerCase() === (cfg.usuario || "").toLowerCase()) {
+              cfg.perfil = this.value;
+            }
+            salvarEstado();
+            render();
+            toast("Perfil de " + target.nome + " atualizado para " + this.value.toUpperCase());
+          };
+        }
+
+        var rmFuncBtns = fBody.querySelectorAll("[data-rmfunc]");
+        for (var rf = 0; rf < rmFuncBtns.length; rf++) {
+          rmFuncBtns[rf].onclick = function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!ehAdm()) {
+              toast("Apenas ADM pode remover funcionarios.");
+              return;
+            }
+            var idx = parseInt(this.getAttribute("data-rmfunc"), 10);
+            var alvo = cfg.funcionarios[idx];
+            if (!alvo) return;
+            if (cfg.funcionarios.length <= 1) {
+              toast("Nao e possivel remover o ultimo funcionario.");
+              return;
+            }
+            if (alvo.perfil === "adm") {
+              var qtdAdms = cfg.funcionarios.filter(function (x) { return x.perfil === "adm"; }).length;
+              if (qtdAdms <= 1) {
+                toast("Nao e possivel remover o unico ADM.");
+                return;
+              }
+            }
+            cfg.funcionarios.splice(idx, 1);
+            if ((alvo.nome || "").toLowerCase() === (cfg.usuario || "").toLowerCase()) {
+              var proxAdm = cfg.funcionarios.filter(function (x) { return x.perfil === "adm"; })[0] || cfg.funcionarios[0];
+              cfg.usuario = proxAdm.nome;
+              cfg.perfil = proxAdm.perfil;
+            }
+            salvarEstado();
+            render();
+            toast("Funcionario removido: " + alvo.nome);
+          };
+        }
+      }
+
+      function trocarView(v) {
+        var modMap = {
+          atendimentos: "Atendimentos",
+          crm: "CRM",
+          relatorios: "Relatorios",
+          apps: "Apps",
+          ajustes: "Ajustes"
+        };
+        document.getElementById("lblModulo").textContent = modMap[v] || "Atendimentos";
+        var btns = document.querySelectorAll(".rail-btn");
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].classList.toggle("active", btns[i].getAttribute("data-v") === v);
+        }
+        var views = document.querySelectorAll(".view");
+        for (var j = 0; j < views.length; j++) {
+          views[j].classList.toggle("active", views[j].id === "view-" + v);
+        }
+      }
+
+      var rBtns = document.querySelectorAll(".rail-btn");
+      for (var i = 0; i < rBtns.length; i++) {
+        rBtns[i].onclick = function () { trocarView(this.getAttribute("data-v")); };
+      }
+
+      document.getElementById("tabNovas").onclick = function () {
+        abaConversa = "novas";
+        render();
+      };
+
+      document.getElementById("tabEmAtend").onclick = function () {
+        abaConversa = "ematendimento";
+        render();
+      };
+
+      function criarNovoLead() {
+        var id = String(Date.now());
+        leads.unshift({
+          id: id,
+          nome: "Nova Conversa #" + (leads.length + 1),
+          fone: "",
+          setor: cfg.setores[0] || "Vendas Internas",
+          responsavel: cfg.usuario,
+          status: "novo",
+          cortes: {},
+          msgs: [{ quem: "lead", texto: "Ola, preciso de atendimento.", hora: hora() }]
+        });
+        atualId = id;
+        abaConversa = "novas";
+        salvarEstado();
+        render();
+      }
+
+      document.getElementById("btnNovo").onclick = criarNovoLead;
+      document.getElementById("appCriarNova").onclick = function () {
+        criarNovoLead();
+        trocarView("atendimentos");
+      };
+
+      document.getElementById("appSyncNow").onclick = function () {
+        sincronizarNuvem(true);
+      };
+
+      document.getElementById("appAbrirAjustes").onclick = function () { trocarView("ajustes"); };
+
+      document.getElementById("btnSalvarWebhook").onclick = function () {
+        if (!ehAdm()) {
+          toast("Apenas ADM pode alterar o webhook.");
+          return;
+        }
+        var novaUrl = (document.getElementById("cfgWebhookUrl").value || "").trim();
+        cfg.webhookUrl = novaUrl || DEFAULT_WEBHOOK;
+        salvarEstado();
+        toast("URL do webhook salva.");
+        sincronizarNuvem(false);
+      };
+
+      document.getElementById("btnSalvarWhatsApi").onclick = function () {
+        if (!ehAdm()) {
+          toast("Apenas ADM pode alterar a API do WhatsApp.");
+          return;
+        }
+        cfg.whatsApiUrl = (document.getElementById("cfgWhatsApiUrl").value || "").trim();
+        cfg.whatsApiToken = (document.getElementById("cfgWhatsApiToken").value || "").trim();
+        salvarEstado();
+        toast("Configuracao da API do WhatsApp salva.");
+      };
+
+      document.getElementById("appExportCsv").onclick = function () {
+        var base = leadsVisiveis();
+        var linhas = ["Nome;WhatsApp;Setor;Responsavel;Status"];
+        for (var i = 0; i < base.length; i++) {
+          linhas.push([base[i].nome, base[i].fone || "", base[i].setor, base[i].responsavel, base[i].status].join(";"));
+        }
+        var uri = "data:text/csv;charset=utf-8," + encodeURIComponent(linhas.join("\n"));
+        var a = document.createElement("a");
+        a.href = uri;
+        a.download = "atendimentos.csv";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        toast("CSV exportado.");
+      };
+
+      document.getElementById("btnReset").onclick = function () {
+        if (!ehAdm()) {
+          toast("Apenas ADM pode resetar a demo.");
+          return;
+        }
+        leads = baseInicial();
+        atualId = leads[0].id;
+        salvarEstado();
+        render();
+        toast("Conversas demo restauradas.");
+      };
+
+      document.getElementById("btnRedirSetor").onclick = function () {
+        var cur = leadAtual();
+        if (!cur) return;
+        var setDest = document.getElementById("redirSetor").value || cur.setor;
+        var sorteado = sortearPessoaDoSetor(setDest, cur.responsavel);
+        var ant = (cur.responsavel || "").toLowerCase();
+        var eu = (cfg.usuario || "").toLowerCase();
+
+        if (!cur.cortes) cur.cortes = {};
+        if (ant && ant !== sorteado.toLowerCase()) {
+          cur.cortes[ant] = cur.msgs.length;
+        }
+        if (eu && eu !== sorteado.toLowerCase()) {
+          cur.cortes[eu] = cur.msgs.length;
+        }
+        delete cur.cortes[sorteado.toLowerCase()];
+
+        cur.setor = setDest;
+        cur.responsavel = sorteado;
+        if (cur.status === "novo") cur.status = "atendimento";
+        cur.msgs.push({
+          quem: "sys",
+          texto: "Redirecionado aleatoriamente para " + sorteado + " (" + setDest + ").",
+          hora: hora()
+        });
+        abaConversa = "ematendimento";
+        salvarEstado();
+        render();
+        toast("Sorteado: " + sorteado + " (" + setDest + ")");
+      };
+
+      document.getElementById("btnDuvida").onclick = function () {
+        var cur = leadAtual();
+        if (!cur) return;
+        cur.msgs.push({ quem: "lead", texto: "Oi, pode me passar mais detalhes?", hora: hora() });
+        salvarEstado();
+        render();
+      };
+
+      document.getElementById("formMsg").onsubmit = function (e) {
+        e.preventDefault();
+        var inp = document.getElementById("txtMsg");
+        var txt = (inp.value || "").trim();
+        var cur = leadAtual();
+        if (!txt || !cur) return;
+        cur.msgs.push({ quem: "agent", autor: cfg.usuario, texto: txt, hora: hora() });
+        if (cur.status === "novo") {
+          cur.status = "atendimento";
+          abaConversa = "ematendimento";
+        }
+        dispararParaApiWhats(cur.fone, txt);
+        inp.value = "";
+        salvarEstado();
+        render();
+      };
+
+      document.getElementById("btnIA").onclick = function () {
+        var key = (document.getElementById("apiKey").value || "").trim();
+        var cur = leadAtual();
+        if (!cur) return;
+        if (!key) {
+          document.getElementById("txtMsg").value = "Ola! Tudo bem? Vou te ajudar agora mesmo. Como posso prosseguir com seu atendimento?";
+          return;
+        }
+        var ult = "Ola";
+        for (var i = cur.msgs.length - 1; i >= 0; i--) {
+          if (cur.msgs[i].quem === "lead") { ult = cur.msgs[i].texto; break; }
+        }
+        fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(key), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: "Responda de forma curta e cordial como atendente do Cartao de TODOS a esta mensagem: " + ult }] }]
+          })
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            var out = d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts && d.candidates[0].content.parts[0] && d.candidates[0].content.parts[0].text;
+            if (out) document.getElementById("txtMsg").value = out.replace(/\*\*/g, "").trim();
+            else toast("Sem resposta da IA.");
+          })
+          .catch(function () { toast("Erro de rede na IA."); });
+      };
+
+      document.getElementById("btnAddSetor").onclick = function () {
+        if (!ehAdm()) {
+          toast("Apenas ADM pode adicionar setores.");
+          return;
+        }
+        var inp = document.getElementById("novoSetor");
+        var nome = (inp.value || "").trim();
+        if (!nome) return;
+        if (cfg.setores.indexOf(nome) === -1) cfg.setores.push(nome);
+        inp.value = "";
+        salvarEstado();
+        render();
+        toast("Setor adicionado: " + nome);
+      };
+
+      document.getElementById("btnAddFunc").onclick = function () {
+        if (!ehAdm()) {
+          toast("Apenas ADM pode adicionar funcionarios.");
+          return;
+        }
+        var nome = (document.getElementById("novoFuncNome").value || "").trim();
+        var setor = document.getElementById("novoFuncSetor").value || cfg.setores[0];
+        var perfil = document.getElementById("novoFuncPerfil").value;
+        if (!nome) return;
+        cfg.funcionarios.push({ nome: nome, setor: setor, perfil: perfil });
+        document.getElementById("novoFuncNome").value = "";
+        salvarEstado();
+        render();
+        toast("Funcionario adicionado: " + nome);
+      };
+
+      document.getElementById("btnExportBackup").onclick = function () {
+        var pacote = JSON.stringify({ cfg: cfg, leads: leads }, null, 2);
+        var uri = "data:application/json;charset=utf-8," + encodeURIComponent(pacote);
+        var a = document.createElement("a");
+        a.href = uri;
+        a.download = "rotalead_backup.json";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        toast("Backup JSON exportado.");
+      };
+
+      document.getElementById("btnImportBackup").onclick = function () {
+        document.getElementById("inputBackupFile").click();
+      };
+
+      document.getElementById("inputBackupFile").onchange = function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            var dados = JSON.parse(ev.target.result);
+            if (dados.cfg) {
+              if (typeof dados.cfg.usuario === "string" && dados.cfg.usuario) cfg.usuario = dados.cfg.usuario;
+              if (dados.cfg.perfil === "adm" || dados.cfg.perfil === "agente") cfg.perfil = dados.cfg.perfil;
+              if (typeof dados.cfg.webhookUrl === "string") cfg.webhookUrl = dados.cfg.webhookUrl || DEFAULT_WEBHOOK;
+              if (typeof dados.cfg.whatsApiUrl === "string") cfg.whatsApiUrl = dados.cfg.whatsApiUrl;
+              if (typeof dados.cfg.whatsApiToken === "string") cfg.whatsApiToken = dados.cfg.whatsApiToken;
+              if (Array.isArray(dados.cfg.setores) && dados.cfg.setores.length > 0) cfg.setores = dados.cfg.setores;
+              if (Array.isArray(dados.cfg.funcionarios) && dados.cfg.funcionarios.length > 0) cfg.funcionarios = dados.cfg.funcionarios;
+            }
+            if (Array.isArray(dados.leads) && dados.leads.length > 0) {
+              leads = dados.leads;
+              atualId = leads[0].id;
+            }
+            salvarEstado();
+            render();
+            toast("Backup restaurado com sucesso!");
+          } catch (err) {
+            toast("Arquivo de backup invalido.");
+          }
+        };
+        reader.readAsText(file);
+        this.value = "";
+      };
+
+      ["edNome", "edFone", "edSetor", "edResp", "edStatus"].forEach(function (id) {
+        document.getElementById(id).onchange = function () {
+          if (travado) return;
+          var cur = leadAtual();
+          if (!cur) return;
+          cur.nome = document.getElementById("edNome").value || "Sem nome";
+          cur.fone = document.getElementById("edFone").value;
+          cur.setor = document.getElementById("edSetor").value;
+          if (ehAdm()) {
+            cur.responsavel = document.getElementById("edResp").value;
+          }
+          cur.status = document.getElementById("edStatus").value;
+          if (cur.status === "novo") abaConversa = "novas";
+          else abaConversa = "ematendimento";
+          salvarEstado();
+          render();
+        };
+      });
+
+      var apiInp = document.getElementById("apiKey");
+      try { apiInp.value = localStorage.getItem(KEY_API) || ""; } catch (e) {}
+      apiInp.onchange = function () {
+        try { localStorage.setItem(KEY_API, this.value.trim()); } catch (e) {}
+      };
+
+      document.getElementById("busca").oninput = render;
+      document.getElementById("filtroSetor").onchange = render;
+
+      carregarEstado();
+      salvarEstado();
+      render();
+      sincronizarNuvem(false);
+      setInterval(function () { sincronizarNuvem(false); }, 12000);
+    })();
+  </script>
+</body>
+</html>
